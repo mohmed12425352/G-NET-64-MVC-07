@@ -1,9 +1,11 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PowerFitness.BLL.Services.Interfaces;
 using PowerFitness.BLL.ViewModels.PlanViewModels;
 
 namespace PowerFitness.PL.Controllers
 {
+    [Authorize]
     public class PlanController : Controller
     {
         private readonly IPlanService _planService;

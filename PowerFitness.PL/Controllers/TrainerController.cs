@@ -1,9 +1,11 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PowerFitness.BLL.Services.Interfaces;
 using PowerFitness.BLL.ViewModels.TrainerViewModels;
 
 namespace PowerFitness.PL.Controllers
 {
+    [Authorize]
     public class TrainerController : Controller
     {
         private readonly ITrainerService _trainerService;

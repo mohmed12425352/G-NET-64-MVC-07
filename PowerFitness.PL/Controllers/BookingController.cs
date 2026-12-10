@@ -6,7 +6,8 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace PowerFitness.PL.Controllers
 {
-		public class BookingController : Controller
+	[Authorize]
+	public class BookingController : Controller
 	{
 		private readonly IBookingService _bookingService;
 
