@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PowerFitness.BLL.Services.AttachmentService;
 using PowerFitness.BLL.Services.Interfaces;
@@ -5,6 +6,7 @@ using PowerFitness.BLL.ViewModels.MemberViewModels;
 
 namespace PowerFitness.PL.Controllers
 {
+    [Authorize(Roles = "SuperAdmin")]
     public class MemberController : Controller
     {
         private readonly IMemberService _memberService;

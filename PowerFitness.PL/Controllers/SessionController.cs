@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using PowerFitness.BLL.Services.Interfaces;
@@ -5,6 +6,7 @@ using PowerFitness.BLL.ViewModels.SessionViewModels;
 
 namespace PowerFitness.PL.Controllers
 {
+    [Authorize]
     public class SessionController : Controller
     {
         private readonly ISessionService _sessionService;
