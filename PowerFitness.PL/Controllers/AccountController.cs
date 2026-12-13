@@ -28,6 +28,7 @@ namespace PowerFitness.PL.Controllers
 		}
 
 		[HttpPost]
+		[ValidateAntiForgeryToken]
 		public async Task<IActionResult> Login(LoginViewModel model, CancellationToken ct = default)
 		{
 			if (!ModelState.IsValid) return View(model);
@@ -62,6 +63,7 @@ namespace PowerFitness.PL.Controllers
 
 		[Authorize]
 		[HttpPost]
+		[ValidateAntiForgeryToken]
 		public async Task<IActionResult> Logout()
 		{
 			await _signInManager.SignOutAsync();

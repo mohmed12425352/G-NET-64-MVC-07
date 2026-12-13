@@ -7,6 +7,7 @@ using PowerFitness.DAL.Entities;
 using PowerFitness.DAL.Repositories.Classes;
 using PowerFitness.DAL.Repositories.Interfaces;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace PowerFitness.PL
@@ -17,7 +18,10 @@ namespace PowerFitness.PL
         {
             var builder = WebApplication.CreateBuilder(args);
 
-            builder.Services.AddControllersWithViews();
+            builder.Services.AddControllersWithViews(options =>
+            {
+                options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+            });
 
             builder.Services.AddDbContext<PowerFitnessDbContext>(options =>
             {
@@ -37,6 +41,8 @@ namespace PowerFitness.PL
             {
                 options.LoginPath = "/Account/Login";
                 options.AccessDeniedPath = "/Account/AccessDenied";
+                options.ExpireTimeSpan = TimeSpan.FromHours(24);
+                options.SlidingExpiration = true;
             });
 
             builder.Services.AddAutoMapper(typeof(PowerFitness.BLL.MappingProfile).Assembly);
@@ -64,9 +70,9 @@ namespace PowerFitness.PL
                 var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
                 var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
                 var seedPath = Path.Combine(env.WebRootPath, "Files");
-                await db.Database.EnsureCreatedAsync();
+                await db.Database.MigrateAsync();
                 await PowerFitnessDataSeeding.SeedAsync(db, seedPath, logger);
-                await IdentityDataSeeding.SeedAsync(roleManager, userManager, logger);
+                await IdentityDataSeeding.SeedAsync(roleManager, userManager, builder.Configuration, logger);
             }
 
             if (!app.Environment.IsDevelopment())

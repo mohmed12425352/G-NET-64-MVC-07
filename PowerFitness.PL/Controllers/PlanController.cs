@@ -5,7 +5,7 @@ using PowerFitness.BLL.ViewModels.PlanViewModels;
 
 namespace PowerFitness.PL.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "Admin,SuperAdmin")]
     public class PlanController : Controller
     {
         private readonly IPlanService _planService;

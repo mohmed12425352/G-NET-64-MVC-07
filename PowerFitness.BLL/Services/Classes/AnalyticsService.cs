@@ -22,7 +22,9 @@ namespace PowerFitness.BLL.Services.Classes
             var completedSessions = await _unitOfWork.GetRepository<SessionEntity>().CountAsync(s => s.EndDate < now, ct);
             var totalMembers = await _unitOfWork.GetRepository<MemberEntity>().CountAsync(ct: ct);
             var totalTrainers = await _unitOfWork.GetRepository<TrainerEntity>().CountAsync(ct: ct);
-            var activeMembers = await _unitOfWork.GetRepository<MembershipEntity>().CountAsync(m => m.EndDate > now, ct);
+            var activeMemberships = await _unitOfWork.GetRepository<MembershipEntity>()
+                .GetAllAsync(m => m.CreatedAt <= now && m.EndDate >= now, ct: ct);
+            var activeMembers = activeMemberships.Select(m => m.MemberId).Distinct().Count();
 
             return new AnalyticsViewModel
             {

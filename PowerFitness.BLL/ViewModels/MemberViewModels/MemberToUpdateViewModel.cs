@@ -1,11 +1,25 @@
+using Microsoft.AspNetCore.Http;
+using PowerFitness.DAL.Entities.Enums;
 using System.ComponentModel.DataAnnotations;
 
 namespace PowerFitness.BLL.ViewModels.MemberViewModels
 {
     public class MemberToUpdateViewModel
     {
-        public string? Name { get; set; }
+        [Required(ErrorMessage = "Name Is Required")]
+        [StringLength(50, MinimumLength = 2, ErrorMessage = "Name must be between 2 and 50 characters")]
+        [RegularExpression(@"^[a-zA-Z\s]+$", ErrorMessage = "Name can only contain letters and spaces")]
+        public string Name { get; set; } = default!;
+
         public string? Photo { get; set; }
+        public IFormFile? PhotoFile { get; set; }
+
+        [Required(ErrorMessage = "Date Of Birth Is Required")]
+        [DataType(DataType.Date)]
+        public DateOnly DateOfBirth { get; set; }
+
+        [Required(ErrorMessage = "Gender Is Required")]
+        public Gender Gender { get; set; }
 
         [Required(ErrorMessage = "Email Is Required")]
         [EmailAddress(ErrorMessage = "Invalid email format")]

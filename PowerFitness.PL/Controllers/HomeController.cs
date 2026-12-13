@@ -4,7 +4,7 @@ using PowerFitness.BLL.Services.Interfaces;
 
 namespace PowerFitness.PL.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "Admin,SuperAdmin")]
     public class HomeController : Controller
     {
         private readonly IAnalyticsService _analyticsService;

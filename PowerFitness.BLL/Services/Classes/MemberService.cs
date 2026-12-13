@@ -116,6 +116,8 @@ namespace PowerFitness.BLL.Services.Classes
             {
                 Name = member.Name,
                 Photo = member.Photo,
+                DateOfBirth = member.DateOfBirth,
+                Gender = member.Gender,
                 Email = member.Email,
                 Phone = member.Phone,
                 BuildingNumber = member.Address.BuildingNumber,
@@ -159,6 +161,20 @@ namespace PowerFitness.BLL.Services.Classes
             if (await repo.AnyAsync(m => m.Phone == model.Phone && m.Id != id, ct))
                 return Result.Fail("Another member is already using this phone number.");
 
+            if (model.PhotoFile is not null)
+            {
+                await using var stream = model.PhotoFile.OpenReadStream();
+                var uploaded = await _attachmentService.UploadAsync(stream, model.PhotoFile.FileName, "MembersPictures", ct);
+                if (string.IsNullOrEmpty(uploaded))
+                    return Result.Fail("Failed to upload photo.");
+                if (!string.IsNullOrEmpty(member.Photo))
+                    _attachmentService.Delete(member.Photo, "MembersPictures");
+                member.Photo = uploaded;
+            }
+
+            member.Name = model.Name;
+            member.DateOfBirth = model.DateOfBirth;
+            member.Gender = model.Gender;
             member.Email = model.Email;
             member.Phone = model.Phone;
             member.Address.BuildingNumber = model.BuildingNumber;
@@ -169,6 +185,23 @@ namespace PowerFitness.BLL.Services.Classes
             repo.Update(member);
             var result = await _unitOfWork.SaveChangesAsync(ct);
             return result > 0 ? Result.Ok() : Result.Fail("Failed to update member.");
+        }
+
+        public async Task<Result> UpdateHealthRecordAsync(int memberId, HealthRecordViewModel model, CancellationToken ct = default)
+        {
+            var repo = _unitOfWork.GetRepository<HealthRecordEntity>();
+            var record = await repo.FirstOrDefaultAsync(x => x.MemberId == memberId, ct: ct);
+            if (record is null) return Result.NotFound("Health record not found.");
+
+            record.Height = model.Height;
+            record.Weight = model.Weight;
+            record.BloodType = model.BloodType;
+            record.Note = model.Note;
+            record.UpdatedAt = DateTime.Now;
+
+            repo.Update(record);
+            var result = await _unitOfWork.SaveChangesAsync(ct);
+            return result > 0 ? Result.Ok() : Result.Fail("Failed to update health record.");
         }
 
         private static MemberViewModel MapToViewModel(MemberEntity member) => new()

@@ -5,7 +5,7 @@ using PowerFitness.BLL.ViewModels.TrainerViewModels;
 
 namespace PowerFitness.PL.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "Admin,SuperAdmin")]
     public class TrainerController : Controller
     {
         private readonly ITrainerService _trainerService;

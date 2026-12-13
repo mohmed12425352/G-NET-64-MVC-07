@@ -8,7 +8,7 @@ using System.Data;
 
 namespace PowerFitness.PL.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "Admin,SuperAdmin")]
     public class MembershipController : Controller
     {
         private readonly IMembershipService _membershipService;

@@ -6,7 +6,7 @@ using PowerFitness.BLL.ViewModels.SessionViewModels;
 
 namespace PowerFitness.PL.Controllers
 {
-    [Authorize]
+    [Authorize(Roles = "Admin,SuperAdmin")]
     public class SessionController : Controller
     {
         private readonly ISessionService _sessionService;
