@@ -79,8 +79,9 @@ namespace PowerFitness.BLL.Services.Classes
 
             var viewModel = MapToViewModel(member);
 
+            var now = DateTime.Now;
             var activeMembership = await _unitOfWork.GetRepository<MembershipEntity>()
-                .FirstOrDefaultAsync(mp => mp.MemberId == memberId && mp.EndDate >= DateTime.Now, ct: ct);
+                .FirstOrDefaultAsync(mp => mp.MemberId == memberId && mp.CreatedAt <= now && mp.EndDate >= now, ct: ct);
 
             if (activeMembership is not null)
             {

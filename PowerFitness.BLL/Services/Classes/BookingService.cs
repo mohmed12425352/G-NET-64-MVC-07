@@ -54,8 +54,9 @@ namespace PowerFitness.BLL.Services.Classes
             if (session.StartDate <= DateTime.Now)
                 return Result.Fail("Cannot book a session that has already started.");
 
+            var now = DateTime.Now;
             var hasActiveMembership = await _unitOfWork.MembershipRepository
-                .AnyAsync(m => m.MemberId == model.MemberId && m.EndDate > DateTime.Now, ct);
+                .AnyAsync(m => m.MemberId == model.MemberId && m.CreatedAt <= now && m.EndDate > now, ct);
             if (!hasActiveMembership)
                 return Result.Fail("Member does not have an active membership.");
 
