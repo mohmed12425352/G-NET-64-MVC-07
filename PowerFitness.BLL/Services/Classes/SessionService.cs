@@ -17,18 +17,16 @@ namespace PowerFitness.BLL.Services.Classes
 
         public async Task<IEnumerable<SessionViewModel>> GetAllSessionsAsync(CancellationToken ct = default)
         {
-            var sessions = await _unitOfWork.SessionRepository.GetAllSessionsWithTrainerAndCategoryAsync(ct: ct);
-            if (!sessions.Any())
+            var sessions = (await _unitOfWork.SessionRepository.GetAllSessionsWithTrainerAndCategoryAsync(ct: ct)).ToList();
+            if (sessions.Count == 0)
                 return Enumerable.Empty<SessionViewModel>();
 
-            var mappedSessions = new List<SessionViewModel>();
-            foreach (var session in sessions)
-            {
-                var bookedCount = await _unitOfWork.SessionRepository.GetCountOfBookedSlotsAsync(session.Id, ct);
-                mappedSessions.Add(MapToSessionViewModel(session, bookedCount));
-            }
+            var bookedCounts = await _unitOfWork.SessionRepository
+                .GetBookedSlotCountsBySessionIdsAsync(sessions.Select(s => s.Id), ct);
 
-            return mappedSessions;
+            return sessions
+                .Select(session => MapToSessionViewModel(session, bookedCounts.GetValueOrDefault(session.Id, 0)))
+                .ToList();
         }
 
         public async Task<SessionViewModel?> GetSessionByIdAsync(int sessionId, CancellationToken ct = default)
@@ -105,6 +103,10 @@ namespace PowerFitness.BLL.Services.Classes
             var trainer = await _unitOfWork.GetRepository<TrainerEntity>().GetByIdAsync(updateSession.TrainerId, ct);
             if (trainer is null)
                 return Result.Fail("Selected trainer was not found.");
+
+            var category = await _unitOfWork.GetRepository<CategoryEntity>().GetByIdAsync(session.CategoryId, ct);
+            if (category is null || !string.Equals(trainer.Specialties.ToString(), category.CategoryName, StringComparison.OrdinalIgnoreCase))
+                return Result.Fail("Trainer specialty must match the session category.");
 
             if (updateSession.StartDate >= updateSession.EndDate || updateSession.StartDate <= DateTime.Now)
                 return Result.Fail("Start date must be in the future and before end date.");

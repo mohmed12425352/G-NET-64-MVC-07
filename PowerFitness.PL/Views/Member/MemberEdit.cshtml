@@ -1,8 +1,7 @@
 @model MemberToUpdateViewModel
 @{
-    ViewData["Title"] = "Member Details";
+    ViewData["Title"] = "Edit Member";
     Layout = "~/Views/Shared/_Layout.cshtml";
-
 }
 
 <div class="container mt-5">
@@ -28,68 +27,89 @@
                     </div>
                     <div class="card-body text-center">
                         <h2 class="mb-1 text-primary-color">@Model.Name</h2>
-                    <form asp-controller="Members" asp-action="MemberEdit" method="post">
-                        <input asp-for="Photo"  hidden readonly/>
-                        <input asp-for="Name"  hidden readonly/>
-                      
-                        <div class="mt-4 text-start">
-                            <div class="row g-3">
-                                <div class="col-12">
-                                    <div class="p-3 bg-light rounded">
-                                        <small class="text-muted d-block mb-1">Email</small>
-                                        <input asp-for="Email" class="form-control" />
-                                        <span asp-validation-for="Email" class="text-danger"></span>
+                        <form asp-controller="Member" asp-action="MemberEdit" asp-route-id="@ViewContext.RouteData.Values["id"]" method="post" enctype="multipart/form-data">
+                            <input asp-for="Photo" hidden readonly />
 
+                            <div class="mt-4 text-start">
+                                <div class="row g-3">
+                                    <div class="col-12">
+                                        <div class="p-3 bg-light rounded">
+                                            <small class="text-muted d-block mb-1">Full Name</small>
+                                            <input asp-for="Name" class="form-control" />
+                                            <span asp-validation-for="Name" class="text-danger"></span>
+                                        </div>
                                     </div>
-                                </div>
-                                <div class="col-6">
-                                    <div class="p-3 bg-light rounded">
-                                        <small class="text-muted d-block mb-1">Phone</small>
-                                        <input asp-for="Phone" class="form-control" />
-                                        <span asp-validation-for="Phone" class="text-danger"></span>
+                                    <div class="col-6">
+                                        <div class="p-3 bg-light rounded">
+                                            <small class="text-muted d-block mb-1">Date Of Birth</small>
+                                            <input asp-for="DateOfBirth" type="date" class="form-control" />
+                                            <span asp-validation-for="DateOfBirth" class="text-danger"></span>
+                                        </div>
                                     </div>
-                                </div>
-
-                                <div class="col-6">
-                                    <div class="p-3 bg-light rounded">
-                                        <small class="text-muted d-block mb-1">Building Number</small>
-                                        <input asp-for="BuildingNumber" class="form-control" />
-                                        <span asp-validation-for="BuildingNumber" class="text-danger"></span>
+                                    <div class="col-6">
+                                        <div class="p-3 bg-light rounded">
+                                            <small class="text-muted d-block mb-1">Gender</small>
+                                            <select asp-for="Gender" asp-items="Html.GetEnumSelectList<Gender>()" class="form-select"></select>
+                                            <span asp-validation-for="Gender" class="text-danger"></span>
+                                        </div>
                                     </div>
-                                </div>
-                                <div class="col-6">
-                                    <div class="p-3 bg-light rounded">
-                                        <small class="text-muted d-block mb-1">City</small>
-                                        <input asp-for="City" class="form-control" />
-                                        <span asp-validation-for="City" class="text-danger"></span>
+                                    <div class="col-12">
+                                        <div class="p-3 bg-light rounded">
+                                            <small class="text-muted d-block mb-1">Profile Photo (Optional)</small>
+                                            <input asp-for="PhotoFile" type="file" accept="image/*" class="form-control" />
+                                            <span asp-validation-for="PhotoFile" class="text-danger"></span>
+                                        </div>
                                     </div>
-                                </div>
-                                <div class="col-6">
-                                    <div class="p-3 bg-light rounded">
-                                        <small class="text-muted d-block mb-1">Street</small>
-                                        <input asp-for="Street" class="form-control" />
-                                        <span asp-validation-for="Street" class="text-danger"></span>
+                                    <div class="col-12">
+                                        <div class="p-3 bg-light rounded">
+                                            <small class="text-muted d-block mb-1">Email</small>
+                                            <input asp-for="Email" class="form-control" />
+                                            <span asp-validation-for="Email" class="text-danger"></span>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="p-3 bg-light rounded">
+                                            <small class="text-muted d-block mb-1">Phone</small>
+                                            <input asp-for="Phone" class="form-control" />
+                                            <span asp-validation-for="Phone" class="text-danger"></span>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="p-3 bg-light rounded">
+                                            <small class="text-muted d-block mb-1">Building Number</small>
+                                            <input asp-for="BuildingNumber" class="form-control" />
+                                            <span asp-validation-for="BuildingNumber" class="text-danger"></span>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="p-3 bg-light rounded">
+                                            <small class="text-muted d-block mb-1">City</small>
+                                            <input asp-for="City" class="form-control" />
+                                            <span asp-validation-for="City" class="text-danger"></span>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="p-3 bg-light rounded">
+                                            <small class="text-muted d-block mb-1">Street</small>
+                                            <input asp-for="Street" class="form-control" />
+                                            <span asp-validation-for="Street" class="text-danger"></span>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
-                        </div>
 
-
-                        <div class="d-flex justify-content-between gap-2 mt-3 px-3 pb-3">
-                            <a asp-controller="Member" asp-action="Index" class="btn btn-fill ">Back to List</a>
-                            <button type="submit" class="btn btn-fill ">Done</button>
-                        </div>
-                    </form>
+                            <div class="d-flex justify-content-between gap-2 mt-3 px-3 pb-3">
+                                <a asp-controller="Member" asp-action="Index" class="btn btn-fill">Back to List</a>
+                                <button type="submit" class="btn btn-fill">Save Changes</button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
             </div>
-
         </div>
-    </div>
     </div>
 </div>
 
-
-
 @section Scripts {
-  <partial name="_ValidationScriptsPartial" />   
+    <partial name="_ValidationScriptsPartial" />
 }

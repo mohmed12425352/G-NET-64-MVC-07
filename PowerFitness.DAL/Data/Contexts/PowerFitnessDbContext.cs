@@ -1,10 +1,11 @@
 using PowerFitness.DAL.Entities;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using System.Reflection;
 
 namespace PowerFitness.DAL.Data.Contexts
 {
-    public class PowerFitnessDbContext : DbContext
+    public class PowerFitnessDbContext : IdentityDbContext<ApplicationUser>
     {
         public PowerFitnessDbContext(DbContextOptions<PowerFitnessDbContext> dbContextOptions) : base(dbContextOptions)
         {

@@ -12,5 +12,7 @@ namespace PowerFitness.DAL.Repositories.Interfaces
         Task<SessionEntity?> GetSessionWithTrainerAndCategoryAsync(int sessionId, CancellationToken ct = default);
 
         Task<int> GetCountOfBookedSlotsAsync(int sessionId, CancellationToken ct = default);
+
+        Task<Dictionary<int, int>> GetBookedSlotCountsBySessionIdsAsync(IEnumerable<int> sessionIds, CancellationToken ct = default);
     }
 }

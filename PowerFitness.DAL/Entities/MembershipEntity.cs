@@ -13,9 +13,9 @@ namespace PowerFitness.DAL.Entities
         public PlanEntity Plan { get; set; } = default!;
 
         [NotMapped]
-        public string Status => EndDate > DateTime.Now ? "Active" : "Expired";
+        public string Status => CreatedAt > DateTime.Now ? "Scheduled" : (EndDate > DateTime.Now ? "Active" : "Expired");
 
         [NotMapped]
-        public bool IsActive => EndDate > DateTime.Now;
+        public bool IsActive => CreatedAt <= DateTime.Now && EndDate > DateTime.Now;
     }
 }

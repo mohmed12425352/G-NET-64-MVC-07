@@ -20,16 +20,19 @@ namespace PowerFitness.BLL.Services.Classes
             if (!plan.IsActive) return Result.Fail("Plan is not active.");
 
 
+            var startDate = model.StartDate ?? DateTime.Now;
+            var now = DateTime.Now;
+
             var hasActive = await unitOfWork.MembershipRepository
-                .AnyAsync(m => m.MemberId == model.MemberId && m.EndDate > DateTime.Now, ct);
+                .AnyAsync(m => m.MemberId == model.MemberId && m.CreatedAt <= now && m.EndDate > now, ct);
             if (hasActive) return Result.Fail("Member already has an active membership.");
 
             var entity = new MembershipEntity
             {
                 MemberId = model.MemberId,
                 PlanId = plan.Id,
-                CreatedAt = DateTime.Now,
-                EndDate = (model.StartDate ?? DateTime.Now).AddDays(plan.DurationDays),
+                CreatedAt = startDate,
+                EndDate = startDate.AddDays(plan.DurationDays),
             };
 
             unitOfWork.MembershipRepository.Add(entity);
@@ -39,8 +42,9 @@ namespace PowerFitness.BLL.Services.Classes
 
         public async Task<Result> DeleteActiveMembershipAsync(int memberId, CancellationToken ct = default)
         {
+            var now = DateTime.Now;
             var active = await unitOfWork.MembershipRepository.FirstOrDefaultAsync(
-                m => m.MemberId == memberId && m.EndDate > DateTime.Now, tracking: true, ct: ct);
+                m => m.MemberId == memberId && m.CreatedAt <= now && m.EndDate > now, tracking: true, ct: ct);
 
             if (active is null) return Result.NotFound("No active membership for this member.");
 
@@ -51,8 +55,9 @@ namespace PowerFitness.BLL.Services.Classes
 
         public async Task<IEnumerable<MemberShipViewModel>> GetAllMembershipsAsync(CancellationToken ct = default)
         {
+            var now = DateTime.Now;
             var memberships = await unitOfWork.MembershipRepository
-                .GetAllMembershipsWithMemberAndPlanAsync(m => m.EndDate > DateTime.Now, ct);
+                .GetAllMembershipsWithMemberAndPlanAsync(m => m.CreatedAt <= now && m.EndDate > now, ct);
             return mapper.Map<IEnumerable<MemberShipViewModel>>(memberships);
         }
 

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PowerFitness.BLL.Services.AttachmentService;
 using PowerFitness.BLL.Services.Interfaces;
@@ -5,6 +6,7 @@ using PowerFitness.BLL.ViewModels.MemberViewModels;
 
 namespace PowerFitness.PL.Controllers
 {
+    [Authorize(Roles = "SuperAdmin")]
     public class MemberController : Controller
     {
         private readonly IMemberService _memberService;
@@ -70,6 +72,34 @@ namespace PowerFitness.PL.Controllers
                 return RedirectToAction(nameof(Index));
             }
             return View(record);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> HealthRecordEdit(int id, CancellationToken ct)
+        {
+            var record = await _memberService.GetMemberHealthRecordAsync(id, ct);
+            if (record is null)
+            {
+                TempData["ErrorMessage"] = "Health record not found.";
+                return RedirectToAction(nameof(Index));
+            }
+            return View(record);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> HealthRecordEdit(int id, HealthRecordViewModel model, CancellationToken ct)
+        {
+            if (!ModelState.IsValid) return View(model);
+
+            var result = await _memberService.UpdateHealthRecordAsync(id, model, ct);
+            if (result.Success)
+            {
+                TempData["SuccessMessage"] = "Health record updated successfully.";
+                return RedirectToAction(nameof(HealthRecordDetails), new { id });
+            }
+
+            TempData["ErrorMessage"] = result.Error;
+            return View(model);
         }
 
         [HttpGet]

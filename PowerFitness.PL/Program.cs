@@ -2,8 +2,12 @@ using PowerFitness.BLL.Services.AttachmentService;
 using PowerFitness.BLL.Services.Classes;
 using PowerFitness.BLL.Services.Interfaces;
 using PowerFitness.DAL.Data.Contexts;
+using PowerFitness.DAL.Data.DataSeed;
+using PowerFitness.DAL.Entities;
 using PowerFitness.DAL.Repositories.Classes;
 using PowerFitness.DAL.Repositories.Interfaces;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace PowerFitness.PL
@@ -14,11 +18,31 @@ namespace PowerFitness.PL
         {
             var builder = WebApplication.CreateBuilder(args);
 
-            builder.Services.AddControllersWithViews();
+            builder.Services.AddControllersWithViews(options =>
+            {
+                options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+            });
 
             builder.Services.AddDbContext<PowerFitnessDbContext>(options =>
             {
                 options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
+            });
+
+            builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
+            {
+                options.User.RequireUniqueEmail = true;
+                options.Lockout.MaxFailedAccessAttempts = 5;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(2);
+            })
+            .AddEntityFrameworkStores<PowerFitnessDbContext>()
+            .AddDefaultTokenProviders();
+
+            builder.Services.ConfigureApplicationCookie(options =>
+            {
+                options.LoginPath = "/Account/Login";
+                options.AccessDeniedPath = "/Account/AccessDenied";
+                options.ExpireTimeSpan = TimeSpan.FromHours(24);
+                options.SlidingExpiration = true;
             });
 
             builder.Services.AddAutoMapper(typeof(PowerFitness.BLL.MappingProfile).Assembly);
@@ -43,9 +67,12 @@ namespace PowerFitness.PL
                 var db = scope.ServiceProvider.GetRequiredService<PowerFitnessDbContext>();
                 var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
                 var env = scope.ServiceProvider.GetRequiredService<IWebHostEnvironment>();
+                var roleManager = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+                var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
                 var seedPath = Path.Combine(env.WebRootPath, "Files");
-                await db.Database.EnsureCreatedAsync();
+                await db.Database.MigrateAsync();
                 await PowerFitnessDataSeeding.SeedAsync(db, seedPath, logger);
+                await IdentityDataSeeding.SeedAsync(roleManager, userManager, builder.Configuration, logger);
             }
 
             if (!app.Environment.IsDevelopment())
@@ -57,12 +84,13 @@ namespace PowerFitness.PL
             app.UseHttpsRedirection();
             app.MapStaticAssets();
             app.UseRouting();
+            app.UseAuthentication();
             app.UseAuthorization();
             app.MapStaticAssets();
 
             app.MapControllerRoute(
                 name: "default",
-                pattern: "{controller=Home}/{action=Index}/{id?}");
+                pattern: "{controller=Account}/{action=Login}/{id?}");
 
             await app.RunAsync();
         }
