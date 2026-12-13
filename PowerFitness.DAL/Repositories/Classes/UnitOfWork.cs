@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using PowerFitness.DAL.Data.Contexts;
 using PowerFitness.DAL.Entities;
 using PowerFitness.DAL.Repositories.Interfaces;
@@ -34,5 +36,8 @@ namespace PowerFitness.DAL.Repositories.Classes
 
         public Task<int> SaveChangesAsync(CancellationToken ct = default)
             => _dbContext.SaveChangesAsync(ct);
+
+        public Task<IDbContextTransaction> BeginSerializableTransactionAsync(CancellationToken ct = default)
+            => _dbContext.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
     }
 }

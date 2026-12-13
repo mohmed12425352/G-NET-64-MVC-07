@@ -71,8 +71,8 @@ namespace PowerFitness.BLL.Services.Classes
             plan.Price = model.Price;
             plan.UpdatedAt = DateTime.Now;
             repo.Update(plan);
-            await _unitOfWork.SaveChangesAsync(ct);
-            return Result.Ok();
+            var result = await _unitOfWork.SaveChangesAsync(ct);
+            return result > 0 ? Result.Ok() : Result.Fail("Failed to update plan.");
         }
 
         private async Task<bool> HasActiveMembershipsAsync(int planId, CancellationToken ct)

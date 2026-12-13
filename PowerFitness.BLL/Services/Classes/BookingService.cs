@@ -1,4 +1,5 @@
 ﻿using AutoMapper;
+using Microsoft.EntityFrameworkCore;
 using PowerFitness.BLL.Common;
 using PowerFitness.BLL.Services.Interfaces;
 using PowerFitness.BLL.ViewModels.BookingViewModels;
@@ -36,6 +37,13 @@ namespace PowerFitness.BLL.Services.Classes
         }
         public async Task<Result> MarkAttendedAsync(int memberId, int sessionId, CancellationToken ct = default)
         {
+            var session = await _unitOfWork.SessionRepository.GetByIdAsync(sessionId, ct);
+            if (session is null) return Result.NotFound("Session not found.");
+
+            var now = DateTime.Now;
+            if (session.StartDate > now || session.EndDate < now)
+                return Result.Fail("Attendance can only be marked while the session is ongoing.");
+
             var booking = await _unitOfWork.BookingRepository.FirstOrDefaultAsync(b => b.MemberId == memberId && b.SessionId == sessionId, tracking: true, ct: ct);
             if (booking is null) return Result.NotFound("Booking not found.");
 
@@ -48,50 +56,66 @@ namespace PowerFitness.BLL.Services.Classes
         }
         public async Task<Result> CreateNewBookingAsync(CreateBookingViewModel model, CancellationToken ct = default)
         {
-            var session = await _unitOfWork.SessionRepository.GetByIdAsync(model.SessionId, ct);
-            if (session is null) return Result.NotFound("Session not found.");
-
-            if (session.StartDate <= DateTime.Now)
-                return Result.Fail("Cannot book a session that has already started.");
-
-            var now = DateTime.Now;
-            var hasActiveMembership = await _unitOfWork.MembershipRepository
-                .AnyAsync(m => m.MemberId == model.MemberId && m.CreatedAt <= now && m.EndDate > now, ct);
-            if (!hasActiveMembership)
-                return Result.Fail("Member does not have an active membership.");
-
-            // Prevent double-booking the same member into the same session.
-            var alreadyBooked = await _unitOfWork.BookingRepository
-                .AnyAsync(b => b.SessionId == model.SessionId && b.MemberId == model.MemberId, ct);
-            if (alreadyBooked)
-                return Result.Fail("Member is already booked for this session.");
-
-            var booked = await _unitOfWork.SessionRepository.GetCountOfBookedSlotsAsync(model.SessionId, ct);
-            if (booked >= session.Capacity)
-                return Result.Fail("Session is full.");
-
-            _unitOfWork.BookingRepository.Add(new BookingEntity
+            await using var transaction = await _unitOfWork.BeginSerializableTransactionAsync(ct);
+            try
             {
-                MemberId = model.MemberId,
-                SessionId = model.SessionId,
-                IsAttended = false,
-                CreatedAt = DateTime.Now,
-            });
+                var session = await _unitOfWork.SessionRepository.GetByIdAsync(model.SessionId, ct);
+                if (session is null) return Result.NotFound("Session not found.");
 
-            var result = await _unitOfWork.SaveChangesAsync(ct);
-            return result > 0 ? Result.Ok() : Result.Fail("Failed To Book Session");
+                var now = DateTime.Now;
+                if (session.StartDate <= now)
+                    return Result.Fail("Cannot book a session that has already started.");
+
+                var hasActiveMembership = await _unitOfWork.MembershipRepository
+                    .AnyAsync(m => m.MemberId == model.MemberId && m.CreatedAt <= now && m.EndDate > now, ct);
+                if (!hasActiveMembership)
+                    return Result.Fail("Member does not have an active membership.");
+
+                // Prevent double-booking the same member into the same session.
+                var alreadyBooked = await _unitOfWork.BookingRepository
+                    .AnyAsync(b => b.SessionId == model.SessionId && b.MemberId == model.MemberId, ct);
+                if (alreadyBooked)
+                    return Result.Fail("Member is already booked for this session.");
+
+                var booked = await _unitOfWork.SessionRepository.GetCountOfBookedSlotsAsync(model.SessionId, ct);
+                if (booked >= session.Capacity)
+                    return Result.Fail("Session is full.");
+
+                _unitOfWork.BookingRepository.Add(new BookingEntity
+                {
+                    MemberId = model.MemberId,
+                    SessionId = model.SessionId,
+                    IsAttended = false,
+                    CreatedAt = now,
+                });
+
+                var result = await _unitOfWork.SaveChangesAsync(ct);
+                if (result <= 0)
+                    return Result.Fail("Failed To Book Session");
+
+                await transaction.CommitAsync(ct);
+                return Result.Ok();
+            }
+            catch (DbUpdateException)
+            {
+                await transaction.RollbackAsync(ct);
+                return Result.Fail("Booking could not be completed due to a concurrent update.");
+            }
         }
         public async Task<IEnumerable<SessionViewModel>> GetAllSessionsAsync(CancellationToken ct = default)
         {
+            var sessions = (await _unitOfWork.SessionRepository.GetAllSessionsWithTrainerAndCategoryAsync(x => x.EndDate >= DateTime.Now, ct)).ToList();
+            if (sessions.Count == 0) return Enumerable.Empty<SessionViewModel>();
 
-            var bookings = await _unitOfWork.SessionRepository.GetAllSessionsWithTrainerAndCategoryAsync(x => x.EndDate >= DateTime.Now);
-            if (!bookings.Any()) return null!;
-            var MappedSession = _mapper.Map<IEnumerable<SessionViewModel>>(bookings);
-            foreach (var item in MappedSession)
+            var bookedCounts = await _unitOfWork.SessionRepository
+                .GetBookedSlotCountsBySessionIdsAsync(sessions.Select(s => s.Id), ct);
+
+            var mappedSessions = _mapper.Map<List<SessionViewModel>>(sessions);
+            foreach (var item in mappedSessions)
             {
-                item.AvailableSlots = item.Capacity - await _unitOfWork.SessionRepository.GetCountOfBookedSlotsAsync(item.Id);
+                item.AvailableSlots = item.Capacity - bookedCounts.GetValueOrDefault(item.Id, 0);
             }
-            return MappedSession;
+            return mappedSessions;
         }
         public async Task<IEnumerable<MemberForSessionViewModel>> GetMembersForUpcomingBySessionIdAsync(
          int sessionId, CancellationToken ct = default)

@@ -1,4 +1,5 @@
 ﻿using PowerFitness.DAL.Entities;
+using PowerFitness.DAL.Entities.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -17,6 +18,9 @@ namespace PowerFitness.DAL.Data.Configurations
 
             builder.Property(X => X.Price)
                 .HasPrecision(10, 2);
+
+            builder.Property(X => X.PlanType)
+                .HasDefaultValue(PlanType.Basic);
 
             builder.Property(X => X.CreatedAt)
                  .HasDefaultValueSql("GETDATE()");
